@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse Check — Heart Health Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#152238;
+    --ink-soft:#4b5a72;
+    --paper:#EEF1F6;
+    --panel:#ffffff;
+    --line:#d7dce6;
+    --teal:#0B6E4F;
+    --teal-soft:#e4f2ec;
+    --gold:#C79A2B;
+    --gold-soft:#faf1dd;
+    --red:#C7434F;
+    --red-soft:#fbe7e9;
+    --deep:#0d1b2e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:36px 20px 80px;}
+
+  header.hero{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:24px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:22px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin:0 0 8px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(30px,4.2vw,44px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .hero-note{
+    max-width:320px;
+    font-size:13.5px;
+    color:var(--ink-soft);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1.35fr 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width:860px){ .grid{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 26px 8px;
+  }
+  .section-title{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:600;
+    margin:0 0 4px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .section-title .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--teal);
+  }
+  .section-sub{color:var(--ink-soft);font-size:12.5px;margin:0 0 16px;}
+
+  .field{margin-bottom:20px;}
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    font-size:13.5px;
+    font-weight:500;
+    margin-bottom:8px;
+  }
+  .field label .val{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--teal);
+    font-weight:500;
+  }
+  input[type=range]{
+    -webkit-appearance:none;
+    width:100%;
+    height:4px;
+    border-radius:3px;
+    background:var(--line);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:17px;height:17px;border-radius:50%;
+    background:var(--teal);
+    border:3px solid var(--panel);
+    box-shadow:0 0 0 1px var(--teal);
+    cursor:pointer;
+    margin-top:-6.5px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:17px;height:17px;border-radius:50%;
+    background:var(--teal);border:3px solid var(--panel);
+    box-shadow:0 0 0 1px var(--teal);cursor:pointer;
+  }
+
+  select{
+    width:100%;
+    padding:9px 10px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:13.5px;
+    color:var(--ink);
+  }
+
+  .toggle-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row span{font-size:13.5px;font-weight:500;}
+  .switch{
+    position:relative;width:40px;height:22px;flex:none;
+  }
+  .switch input{opacity:0;width:0;height:0;}
+  .slide{
+    position:absolute;inset:0;background:var(--line);border-radius:20px;
+    transition:.15s;cursor:pointer;
+  }
+  .slide::before{
+    content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;
+    background:#fff;border-radius:50%;transition:.15s;
+    box-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .switch input:checked + .slide{background:var(--teal);}
+  .switch input:checked + .slide::before{transform:translateX(18px);}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;}
+
+  /* ---- Result panel ---- */
+  .result-card{
+    position:sticky;
+    top:20px;
+    background:var(--deep);
+    color:#eef1f6;
+    border-radius:14px;
+    padding:26px;
+    overflow:hidden;
+  }
+  .result-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:#7fa99b;margin:0 0 6px;
+  }
+  .pulse-wrap{
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:10px;
+    padding:10px 6px 4px;
+    margin:14px 0 20px;
+  }
+  .pulse-wrap svg{display:block;width:100%;height:70px;}
+
+  .risk-number{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:56px;
+    line-height:1;
+    margin:0;
+    letter-spacing:-0.02em;
+  }
+  .risk-label{
+    display:inline-block;
+    margin-top:10px;
+    padding:5px 12px;
+    border-radius:20px;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:.02em;
+  }
+  .risk-desc{
+    font-size:13px;
+    color:#c3cbda;
+    margin-top:16px;
+    line-height:1.6;
+  }
+  .factor-list{
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px solid rgba(255,255,255,.1);
+  }
+  .factor-list h4{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:#8fa0bd;
+    margin:0 0 10px;
+    font-weight:500;
+  }
+  .factor{
+    display:flex;justify-content:space-between;
+    font-size:12.5px;padding:5px 0;
+    color:#dbe1ec;
+  }
+  .factor b{color:#fff;font-weight:600;}
+
+  .disclaimer{
+    margin-top:28px;
+    font-size:12px;
+    color:var(--ink-soft);
+    background:var(--teal-soft);
+    border:1px solid #cfe4da;
+    border-radius:10px;
+    padding:14px 16px;
+    line-height:1.55;
+  }
+  .disclaimer b{color:var(--teal);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Pulse Check — Educational Demo</p>
+      <h1>How's your heart doing?</h1>
+    </div>
+    <p class="hero-note">Adjust the panel to match a person's clinical profile and watch the risk line respond in real time. Built on a synthetic risk model, not real patient data.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div>
+
+      <div class="card">
+        <p class="section-title"><span class="num">01</span> Demographics</p>
+        <p class="section-sub">Basic profile</p>
+
+        <div class="field">
+          <label>Age <span class="val" id="age-val">54</span></label>
+          <input type="range" id="age" min="28" max="85" value="54">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>Sex</label>
+            <select id="sex">
+              <option value="1">Male</option>
+              <option value="0">Female</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>BMI <span class="val" id="bmi-val">26.0</span></label>
+            <input type="range" id="bmi" min="16" max="45" step="0.1" value="26">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="section-title"><span class="num">02</span> Vitals &amp; labs</p>
+        <p class="section-sub">Blood pressure, cholesterol, blood sugar</p>
+
+        <div class="field">
+          <label>Resting blood pressure <span class="val" id="bp-val">130</span> mm Hg</label>
+          <input type="range" id="resting_bp" min="90" max="200" value="130">
+        </div>
+        <div class="field">
+          <label>Cholesterol <span class="val" id="chol-val">220</span> mg/dl</label>
+          <input type="range" id="cholesterol" min="120" max="400" value="220">
+        </div>
+        <div class="toggle-row">
+          <span>Fasting blood sugar &gt; 120 mg/dl</span>
+          <label class="switch"><input type="checkbox" id="fasting_blood_sugar"><span class="slide"></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="section-title"><span class="num">03</span> Cardiac test results</p>
+        <p class="section-sub">Chest pain, ECG, and exercise stress-test findings</p>
+
+        <div class="two-col">
+          <div class="field">
+            <label>Chest pain type</label>
+            <select id="chest_pain_type">
+              <option value="0">Typical angina</option>
+              <option value="1">Atypical angina</option>
+              <option value="2">Non-anginal pain</option>
+              <option value="3" selected>Asymptomatic</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Resting ECG</label>
+            <select id="resting_ecg">
+              <option value="0">Normal</option>
+              <option value="1">ST-T abnormality</option>
+              <option value="2">LV hypertrophy</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Max heart rate achieved <span class="val" id="hr-val">150</span> bpm</label>
+          <input type="range" id="max_heart_rate" min="70" max="210" value="150">
+        </div>
+        <div class="field">
+          <label>ST depression (oldpeak) <span class="val" id="oldpeak-val">1.0</span></label>
+          <input type="range" id="oldpeak" min="0" max="6.2" step="0.1" value="1.0">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>ST segment slope</label>
+            <select id="slope">
+              <option value="0">Downsloping</option>
+              <option value="1" selected>Flat</option>
+              <option value="2">Upsloping</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Major vessels colored</label>
+            <select id="n_major_vessels">
+              <option value="0" selected>0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Thalassemia result</label>
+          <select id="thalassemia">
+            <option value="2" selected>Normal</option>
+            <option value="1">Fixed defect</option>
+            <option value="3">Reversible defect</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>Exercise-induced angina</span>
+          <label class="switch"><input type="checkbox" id="exercise_angina"><span class="slide"></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="section-title"><span class="num">04</span> Lifestyle &amp; history</p>
+        <p class="section-sub">Habits and family background</p>
+
+        <div class="toggle-row">
+          <span>Current smoker</span>
+          <label class="switch"><input type="checkbox" id="smoker"><span class="slide"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span>Diabetes</span>
+          <label class="switch"><input type="checkbox" id="diabetes"><span class="slide"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span>Family history of heart disease</span>
+          <label class="switch"><input type="checkbox" id="family_history"><span class="slide"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span>Regularly physically active</span>
+          <label class="switch"><input type="checkbox" id="physically_active" checked><span class="slide"></span></label>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-card">
+      <p class="result-eyebrow">Estimated risk</p>
+      <p class="risk-number" id="risk-number">—%</p>
+      <span class="risk-label" id="risk-label">Calculating…</span>
+
+      <div class="pulse-wrap">
+        <svg viewBox="0 0 300 70" id="pulse-svg">
+          <path id="pulse-path" d="" fill="none" stroke="#7fa99b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <p class="risk-desc" id="risk-desc">Adjust the panel on the left — the estimate updates instantly.</p>
+
+      <div class="factor-list">
+        <h4>Top contributing factors</h4>
+        <div id="factor-items"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="disclaimer">
+    <b>Not a medical device.</b> This calculator runs a simplified statistical model trained
+    on synthetic (computer-generated) data meant to loosely resemble known cardiac risk
+    patterns. It is provided for educational exploration only and cannot diagnose or rule
+    out any condition. Please talk to a licensed healthcare professional about your actual
+    heart health.
+  </p>
+
+</div>
+
+<script>
+const ids = ["age","sex","bmi","resting_bp","cholesterol","fasting_blood_sugar",
+  "chest_pain_type","resting_ecg","max_heart_rate","oldpeak","slope",
+  "n_major_vessels","thalassemia","exercise_angina","smoker","diabetes",
+  "family_history","physically_active"];
+
+const els = {};
+ids.forEach(id => els[id] = document.getElementById(id));
+
+function getVal(id){
+  const el = els[id];
+  if (el.type === "checkbox") return el.checked ? 1 : 0;
+  return parseFloat(el.value);
+}
+
+function bool(id){ return getVal(id) === 1; }
+
+// Mirrors the same generative logic used to build the Python training data,
+// so the browser demo and the Python model agree conceptually.
+function computeRisk(v){
+  let z = -6.2;
+  z += 0.045 * v.age;
+  z += 0.55 * v.sex;
+  z += 0.9 * (v.chest_pain_type === 0 ? 1 : 0);
+  z += 0.015 * (v.resting_bp - 120);
+  z += 0.008 * (v.cholesterol - 200);
+  z += 0.5 * v.fasting_blood_sugar;
+  z += 0.35 * (v.resting_ecg > 0 ? 1 : 0);
+  z -= 0.02 * (v.max_heart_rate - 150);
+  z += 0.85 * v.exercise_angina;
+  z += 0.32 * v.oldpeak;
+  z += 0.4 * (v.slope === 0 ? 1 : 0);
+  z += 0.55 * v.n_major_vessels;
+  z += 0.5 * (v.thalassemia === 3 ? 1 : 0);
+  z += 0.6 * v.smoker;
+  z += 0.7 * v.diabetes;
+  z += 0.5 * v.family_history;
+  z += 0.04 * (v.bmi - 25);
+  z -= 0.35 * v.physically_active;
+  return 1 / (1 + Math.exp(-z));
+}
+
+function contributions(v){
+  return [
+    {label:"Age", val: 0.045 * v.age},
+    {label:"Sex (male)", val: 0.55 * v.sex},
+    {label:"Typical angina", val: 0.9 * (v.chest_pain_type === 0 ? 1 : 0)},
+    {label:"Blood pressure", val: 0.015 * (v.resting_bp - 120)},
+    {label:"Cholesterol", val: 0.008 * (v.cholesterol - 200)},
+    {label:"Fasting blood sugar", val: 0.5 * v.fasting_blood_sugar},
+    {label:"Abnormal resting ECG", val: 0.35 * (v.resting_ecg > 0 ? 1 : 0)},
+    {label:"Low max heart rate", val: -0.02 * (v.max_heart_rate - 150)},
+    {label:"Exercise angina", val: 0.85 * v.exercise_angina},
+    {label:"ST depression", val: 0.32 * v.oldpeak},
+    {label:"Downsloping ST", val: 0.4 * (v.slope === 0 ? 1 : 0)},
+    {label:"Major vessels", val: 0.55 * v.n_major_vessels},
+    {label:"Reversible defect", val: 0.5 * (v.thalassemia === 3 ? 1 : 0)},
+    {label:"Smoking", val: 0.6 * v.smoker},
+    {label:"Diabetes", val: 0.7 * v.diabetes},
+    {label:"Family history", val: 0.5 * v.family_history},
+    {label:"BMI", val: 0.04 * (v.bmi - 25)},
+    {label:"Physical activity", val: -0.35 * v.physically_active},
+  ].sort((a,b) => b.val - a.val).slice(0,4);
+}
+
+function bucket(p){
+  if (p < 0.20) return {name:"Low", bg:"var(--teal-soft)", fg:"#0B6E4F"};
+  if (p < 0.50) return {name:"Moderate", bg:"var(--gold-soft)", fg:"#8a6a15"};
+  if (p < 0.75) return {name:"High", bg:"var(--red-soft)", fg:"#a5313c"};
+  return {name:"Very High", bg:"#f6d9dc", fg:"#8f1f2a"};
+}
+
+function pulsePath(riskLevel){
+  // riskLevel 0..1 controls jaggedness/amplitude of the ECG-like line
+  const w = 300, h = 70, mid = h/2;
+  const spikes = 3;
+  const seg = w / spikes;
+  let d = `M 0 ${mid}`;
+  for (let i = 0; i < spikes; i++){
+    const x0 = i*seg;
+    const amp = 8 + riskLevel * 22;
+    const jag = riskLevel * 6;
+    d += ` L ${x0+seg*0.32} ${mid}`;
+    d += ` L ${x0+seg*0.40} ${mid+ (Math.random()-0.5)*jag - amp*0.35}`;
+    d += ` L ${x0+seg*0.46} ${mid - amp}`;
+    d += ` L ${x0+seg*0.52} ${mid + amp*0.6 + (Math.random()-0.5)*jag}`;
+    d += ` L ${x0+seg*0.60} ${mid}`;
+    d += ` L ${x0+seg} ${mid}`;
+  }
+  return d;
+}
+
+function update(){
+  const v = {};
+  ids.forEach(id => v[id] = getVal(id));
+
+  els.age && (document.getElementById("age-val").textContent = v.age);
+  document.getElementById("bmi-val").textContent = v.bmi.toFixed(1);
+  document.getElementById("bp-val").textContent = v.resting_bp;
+  document.getElementById("chol-val").textContent = v.cholesterol;
+  document.getElementById("hr-val").textContent = v.max_heart_rate;
+  document.getElementById("oldpeak-val").textContent = v.oldpeak.toFixed(1);
+
+  const risk = computeRisk(v);
+  const b = bucket(risk);
+
+  document.getElementById("risk-number").textContent = (risk*100).toFixed(1) + "%";
+  const label = document.getElementById("risk-label");
+  label.textContent = b.name + " risk";
+  label.style.background = b.bg;
+  label.style.color = b.fg;
+
+  const path = document.getElementById("pulse-path");
+  path.setAttribute("d", pulsePath(risk));
+  path.setAttribute("stroke", risk < 0.2 ? "#7fa99b" : risk < 0.5 ? "#d8b969" : "#e0838c");
+
+  const descs = {
+    "Low": "Profile shows few active risk factors. Keep up healthy habits and routine checkups.",
+    "Moderate": "A few factors are pushing risk upward. Worth discussing with a doctor at your next visit.",
+    "High": "Several risk factors are compounding. A clinical evaluation is strongly advised.",
+    "Very High": "Multiple significant risk factors present. Please seek a professional cardiac evaluation."
+  };
+  document.getElementById("risk-desc").textContent = descs[b.name];
+
+  const top = contributions(v).filter(f => f.val > 0.02);
+  const list = document.getElementById("factor-items");
+  list.innerHTML = "";
+  top.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "factor";
+    row.innerHTML = `<span>${f.label}</span><b>+${f.val.toFixed(2)}</b>`;
+    list.appendChild(row);
+  });
+  if (top.length === 0){
+    list.innerHTML = `<div class="factor"><span>No major risk drivers detected</span></div>`;
+  }
+}
+
+ids.forEach(id => els[id].addEventListener("input", update));
+update();
+setInterval(update, 1600); // subtle re-render so the pulse line stays gently alive
+</script>
+</body>
+</html>
